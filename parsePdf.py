@@ -1,0 +1,84 @@
+import os
+import sqlite3
+import pdfplumber
+from openai import OpenAI
+from pydantic import BaseModel, Field
+from datetime import datetime
+
+# Initialize OpenAI client
+client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+
+# 1. Define the Structured Output Schema for Transactions
+class Transaction(BaseModel):
+    date: str = Field(description="Transaction date in YYYY-MM-DD format")
+    payee: str = Field(description="Cleaned merchant or payee name")
+    amount: float = Field(description="Transaction amount as a positive float")
+    memo: str = Field(description="Original description from statement")
+
+class StatementExtract(BaseModel):
+    transactions: list[Transaction]
+
+def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
+    """Extracts text from PDF and uses OpenAI to return structured transactions."""
+    text = ""
+    with pdfplumber.open(pdf_path) as pdf:
+        for page in pdf.pages:
+            text += page.extract_text() or ""
+
+    completion = client.beta.chat.completions.parse(
+        model="gpt-4o",
+        messages=[
+            {
+                "role": "system",
+                "content": "You are a financial parsing assistant. Extract all credit card transactions from the provided statement text. Standardize dates to YYYY-MM-DD, clean up merchant names, and extract amounts as positive numbers."
+            },
+            {"role": "user", "content": f"Here is the credit card statement text:\n\n{text}"}
+        ],
+        response_format=StatementExtract,
+    )
+    return completion.choices.message.parsed.transactions
+
+def post_to_gnucash_sqlite(db_path: str, transactions: list[Transaction], credit_card_account_guid: str, expense_account_guid: str):
+    """
+    Inserts transactions into a local GnuCash SQLite database.
+    Note: GnuCash uses GUIDs for accounts and splits.
+    """
+    conn = sqlite3.connect(db_path)
+    cursor = conn.cursor()
+
+    for tx in transactions:
+        # Generate unique hex GUIDs for transaction and splits (32 chars)
+        tx_guid = os.urandom(16).hex()
+        split1_guid = os.urandom(16).hex()
+        split2_guid = os.urandom(16).hex()
+        
+        # Format date for GnuCash (YYYY-MM-DD HH:MM:SS)
+        tx_date = f"{tx.date} 00:00:00"
+
+        # 1. Insert Transaction header
+        cursor.execute("""
+            INSERT INTO transactions (guid, currency_guid, num, post_date, enter_date, description)
+            VALUES (?, 'd128d9c24b94870f7d8c0c97793540d9', ?, ?, datetime('now'), ?)
+        """, (tx_guid, tx.memo, tx_date, tx.payee))
+
+        # 2. Insert Split 1: Credit Card Account (Credit the total amount, increasing liability)
+        # GnuCash stores values in cents (integer representation) as num/denom
+        amount_cents = int(tx.amount * 100)
+        cursor.execute("""
+            INSERT INTO splits (guid, tx_guid, account_guid, memo, action, recon_flag, recon_date, value_num, value_denom, quantity_num, quantity_denom)
+            VALUES (?, ?, ?, ?, '', 'n', NULL, ?, 100, ?, 100)
+        """, (split1_guid, tx_guid, credit_card_account_guid, tx.memo, -amount_cents, -amount_cents))
+
+        # 3. Insert Split 2: Expense Account (Debit the total amount)
+        cursor.execute("""
+            INSERT INTO splits (guid, tx_guid, account_guid, memo, action, recon_flag, recon_date, value_num, value_denom, quantity_num, quantity_denom)
+            VALUES (?, ?, ?, ?, '', 'n', NULL, ?, 100, ?, 100)
+        """, (split2_guid, tx_guid, expense_account_guid, tx.memo, amount_cents, amount_cents))
+
+    conn.commit()
+    conn.close()
+    print(f"Successfully posted {len(transactions)} transactions to GnuCash.")
+
+# Example execution workflow:
+# txs = parse_statement_pdf("statement.pdf")
+# post_to_gnucash_sqlite("path_to_gnucash.gnucash", txs, "YOUR_CC_GUID", "YOUR_EXPENSE_GUID")
