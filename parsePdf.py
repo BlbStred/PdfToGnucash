@@ -4,9 +4,8 @@ import pdfplumber
 from openai import OpenAI
 from pydantic import BaseModel, Field
 from datetime import datetime
+from dotenv import load_dotenv
 
-# Initialize OpenAI client
-client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 # 1. Define the Structured Output Schema for Transactions
 class Transaction(BaseModel):
@@ -24,6 +23,7 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
             text += page.extract_text() or ""
+    
 
     completion = client.beta.chat.completions.parse(
         model="gpt-4o",
@@ -36,7 +36,9 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
         ],
         response_format=StatementExtract,
     )
-    return completion.choices.message.parsed.transactions
+    if len(completion.choices) != 1:
+        print(completion.choices)
+    return completion.choices[0].message.parsed.transactions
 
 def post_to_gnucash_sqlite(db_path: str, transactions: list[Transaction], credit_card_account_guid: str, expense_account_guid: str):
     """
@@ -79,6 +81,29 @@ def post_to_gnucash_sqlite(db_path: str, transactions: list[Transaction], credit
     conn.close()
     print(f"Successfully posted {len(transactions)} transactions to GnuCash.")
 
+
+
+
 # Example execution workflow:
 # txs = parse_statement_pdf("statement.pdf")
 # post_to_gnucash_sqlite("path_to_gnucash.gnucash", txs, "YOUR_CC_GUID", "YOUR_EXPENSE_GUID")
+
+
+# Load environment variables from .env
+load_dotenv()
+
+# Initialize OpenAI client
+client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+
+txt = parse_statement_pdf("statement0.pdf")
+print(txt)
+
+
+
+
+"""
+[ParsedChoice[TypeVar](finish_reason='stop',
+                       index=0,
+                       logprobs=None,
+                       message=ParsedChatCompletionMessage[TypeVar](content='{"transactions":[{"date":"2026-09-23","payee":"Paypal WSJ","amount":47.01,"memo":"PAYPAL *WSJ 402-935-7733 NY"},{"date":"2026-09-26","payee":"Priceline Sonesta Simply","amount":672.86,"memo":"PRICELN*SONESTA SIMPLY 800-774-2354 CT"},{"date":"2026-10-21","payee":"Paypal WSJ","amount":47.01,"memo":"PAYPAL *WSJ 402-935-7733 NY"}]}', refusal=None, role='assistant', annotations=[], audio=None, function_call=None, tool_calls=None, parsed=StatementExtract(transactions=[Transaction(date='2026-09-23', payee='Paypal WSJ', amount=47.01, memo='PAYPAL *WSJ 402-935-7733 NY'), Transaction(date='2026-09-26', payee='Priceline Sonesta Simply', amount=672.86, memo='PRICELN*SONESTA SIMPLY 800-774-2354 CT'), Transaction(date='2026-10-21', payee='Paypal WSJ', amount=47.01, memo='PAYPAL *WSJ 402-935-7733 NY')])))]
+"""
