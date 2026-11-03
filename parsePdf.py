@@ -30,7 +30,12 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
         messages=[
             {
                 "role": "system",
-                "content": "You are a financial parsing assistant. Extract all credit card transactions from the provided statement text. Standardize dates to YYYY-MM-DD, clean up merchant names, and extract amounts as positive numbers."
+                "content":
+                """
+                You are a financial parsing assistant.
+                Extract all credit card transactions from the provided statement text.
+                Standardize dates to YYYY-MM-DD, clean up merchant names.
+                """
             },
             {"role": "user", "content": f"Here is the credit card statement text:\n\n{text}"}
         ],
@@ -82,7 +87,17 @@ def post_to_gnucash_sqlite(db_path: str, transactions: list[Transaction], credit
     print(f"Successfully posted {len(transactions)} transactions to GnuCash.")
 
 
-
+def generate_qif_file(transactions: list[Transaction], output_path: str):
+    """Generates a standard QIF file for native GnuCash import."""
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write("!Type:CCard\n")
+        for tx in transactions:
+            f.write(f"D{tx.date}\n")
+            f.write(f"T-{tx.amount:.2f}\n") # Negative for credit card charges
+            f.write(f"P{tx.payee}\n")
+            f.write(f"M{tx.memo}\n")
+            f.write("^\n")
+    print(f"QIF file generated at {output_path}. Import via File -> Import -> Import QIF in GnuCash.")
 
 # Example execution workflow:
 # txs = parse_statement_pdf("statement.pdf")
@@ -97,7 +112,7 @@ client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 txt = parse_statement_pdf("statement0.pdf")
 print(txt)
-
+generate_qif_file(txt, "transactions3.qif")
 
 
 
