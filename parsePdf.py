@@ -27,7 +27,10 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
     
 
     completion = client.beta.chat.completions.parse(
-        model="gpt-4o",
+        model="gpt-6-luna",
+        reasoning_effort="none",
+        seed=42,         # for determinism
+        temperature=0,   # otherwise makes wrong decision with no reason
         messages=[
             {
                 "role": "system",
@@ -35,6 +38,7 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
                 """
                 You are a financial parsing assistant.
                 Extract all credit card transactions from the provided statement text.
+                If there are two dates, chose the earlier one.
                 Standardize dates to YYYY-MM-DD, clean up merchant names.
                 """
             },
