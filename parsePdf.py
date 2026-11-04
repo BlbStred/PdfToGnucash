@@ -83,7 +83,9 @@ nField  = my.getArg(2, "")                     # e.g., FR
 qifFile = my.getArg(3, "transactions.qif")     # output
 
 match(nField):
-    case "FR": categoryField = "[Expenses:Mindy:Fast Food]"  # most common
+    case "FR":    categoryField = "[Expenses:Mindy:Fast Food]"  # most common
+    case "FID-D": categoryField = "[Expenses:Groceries]"        # most common
+    case "FID-Y": categoryField = "[Expenses:Groceries]"        # most common        
 
 # Load environment variables from .env
 load_dotenv()
