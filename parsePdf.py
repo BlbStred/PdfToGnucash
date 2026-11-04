@@ -37,10 +37,10 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
                 "content":
                 """
                 You are a financial parsing assistant.
-                Extract all credit card transactions from the provided statement text.
+                Extract all credit card transactions from the provided credit card statement.
                 If there are two dates, chose the earlier one.
                 Standardize dates to YYYY-MM-DD.
-                Clean up merchant names, for example, by deleting dashes.
+                Simplify merchant names, but otherwise do not change them.
                 """
             },
             {"role": "user",
