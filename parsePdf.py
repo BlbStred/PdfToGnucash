@@ -71,8 +71,8 @@ def generate_qif_file(transactions: list[Transaction], output_path: str, nField)
 
 
 pdfFile = my.getArg(1, "")
-qifFile = my.getArg(2, "transactions.qif")
-nField  = my.getArg(3, "")
+nField  = my.getArg(2, "")
+qifFile = my.getArg(3, "transactions.qif")
 
 # Load environment variables from .env
 load_dotenv()
