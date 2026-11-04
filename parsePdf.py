@@ -5,6 +5,7 @@ from openai import OpenAI
 from pydantic import BaseModel, Field
 from datetime import datetime
 from dotenv import load_dotenv
+import my
 
 
 # 1. Define the Structured Output Schema for Transactions
@@ -104,15 +105,18 @@ def generate_qif_file(transactions: list[Transaction], output_path: str):
 # post_to_gnucash_sqlite("path_to_gnucash.gnucash", txs, "YOUR_CC_GUID", "YOUR_EXPENSE_GUID")
 
 
+pdfFile = my.getArg(1, "")
+qifFile = my.getArg(2, "transactions.qif")
+
 # Load environment variables from .env
 load_dotenv()
 
 # Initialize OpenAI client
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
-txt = parse_statement_pdf("statement0.pdf")
+txt = parse_statement_pdf(pdfFile)
 print(txt)
-generate_qif_file(txt, "transactions3.qif")
+generate_qif_file(txt, qifFile)
 
 
 
