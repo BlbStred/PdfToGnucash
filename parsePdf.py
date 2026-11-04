@@ -7,25 +7,31 @@ from datetime import datetime
 from dotenv import load_dotenv
 import my
 
+# OpenAI allows specifying format of its result using pydantic.
+# The classes Transaction and TransactionList are such specification.
+# The specification is passed to OpenAI using the parameter response_format,
+# which then generates that structure instead of the default string
 
-# 1. Define the Structured Output Schema for Transactions
 class Transaction(BaseModel):
-    date: str = Field(description="Transaction date in YYYY-MM-DD format")
-    payee: str = Field(description="Cleaned merchant or payee name")
-    amount: float = Field(description="Transaction amount as a positive float")
+    date:   str   = Field(description="Transaction date in YYYY-MM-DD format")
+    payee:  str   = Field(description="Cleaned merchant or payee name")
+    amount: float = Field(description="Transaction amount as a float")
     
 
-class StatementExtract(BaseModel):
-    transactions: list[Transaction]
+class TransactionList(BaseModel):
+    transactions: list[Transaction]  # OpenAI response will have field pased.transactions
+    
+
+# OpenAI translates the pdf statement into transactions
 
 def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
-    """Extracts text from PDF and uses OpenAI to return structured transactions."""
+    # Convert PDF to a string
     text = ""
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
             text += page.extract_text() or ""
     
-
+    # The meat
     completion = client.beta.chat.completions.parse(
         model="gpt-6-luna",
         reasoning_effort="none",
@@ -46,33 +52,37 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
             {"role": "user",
              "content": f"credit card statement:{text}"}
         ],
-        response_format=StatementExtract,
+        response_format=TransactionList,
     )
+
+    # I think completion.choices should be a list of length 1.
+    # Print something if that is not true
     if len(completion.choices) != 1:
         print(completion.choices)
+        
     return completion.choices[0].message.parsed.transactions
 
 
-def generate_qif_file(transactions: list[Transaction], output_path: str, nField):
+def generate_qif_file(transactions: list[Transaction], output_path: str, nField, categoryField):
     """Generates a standard QIF file for native GnuCash import."""
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("!Type:CCard\n")
         for tx in transactions:
             f.write(f"D{tx.date}\n")
-            f.write(f"N{nField}\n")            
+            f.write(f"N{nField}\n")
+            f.write(f"L{categoryField}\n")                        
             f.write(f"T-{tx.amount:.2f}\n") # Negative for credit card charges
             f.write(f"P{tx.payee}\n")
             f.write("^\n")
     
+# MAIN
 
-# Example execution workflow:
-# txs = parse_statement_pdf("statement.pdf")
-# post_to_gnucash_sqlite("path_to_gnucash.gnucash", txs, "YOUR_CC_GUID", "YOUR_EXPENSE_GUID")
+pdfFile = my.getArg(1, "")                     # input
+nField  = my.getArg(2, "")                     # e.g., FR
+qifFile = my.getArg(3, "transactions.qif")     # output
 
-
-pdfFile = my.getArg(1, "")
-nField  = my.getArg(2, "")
-qifFile = my.getArg(3, "transactions.qif")
+match(nField):
+    case "FR": categoryField = "[Expenses:Mindy:Fast Food]"  # most common
 
 # Load environment variables from .env
 load_dotenv()
@@ -81,6 +91,6 @@ load_dotenv()
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 txt = parse_statement_pdf(pdfFile)
-generate_qif_file(txt, qifFile, nField)
+generate_qif_file(txt, qifFile, nField, categoryField)
 
 
