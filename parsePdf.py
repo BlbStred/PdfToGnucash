@@ -13,7 +13,7 @@ class Transaction(BaseModel):
     date: str = Field(description="Transaction date in YYYY-MM-DD format")
     payee: str = Field(description="Cleaned merchant or payee name")
     amount: float = Field(description="Transaction amount as a positive float")
-    memo: str = Field(description="Original description from statement")
+    
 
 class StatementExtract(BaseModel):
     transactions: list[Transaction]
@@ -60,7 +60,6 @@ def generate_qif_file(transactions: list[Transaction], output_path: str, nField)
             f.write(f"N{nField}\n")            
             f.write(f"T-{tx.amount:.2f}\n") # Negative for credit card charges
             f.write(f"P{tx.payee}\n")
-            f.write(f"M{tx.memo}\n")
             f.write("^\n")
     print(f"QIF file generated at {output_path}. Import via File -> Import -> Import QIF in GnuCash.")
 
