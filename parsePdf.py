@@ -47,6 +47,7 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
                 If there are two dates, chose the earlier one.
                 Standardize dates to YYYY-MM-DD.
                 Simplify merchant names, but otherwise do not change them.
+                Report expenses as negative numbers and refunds as positive numbers.
                 """
             },
             {"role": "user",
@@ -71,7 +72,7 @@ def generate_qif_file(transactions: list[Transaction], output_path: str, nField,
             f.write(f"D{tx.date}\n")
             f.write(f"N{nField}\n")
             f.write(f"L{categoryField}\n")                        
-            f.write(f"T-{tx.amount:.2f}\n") # Negative for credit card charges
+            f.write(f"T{tx.amount:.2f}\n") 
             f.write(f"P{tx.payee}\n")
             f.write("^\n")
     
