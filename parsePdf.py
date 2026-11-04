@@ -43,7 +43,8 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
                 Clean up merchant names, for example, by deleting dashes.
                 """
             },
-            {"role": "user", "content": f"Here is the credit card statement text:\n\n{text}"}
+            {"role": "user",
+             "content": f"credit card statement:{text}"}
         ],
         response_format=StatementExtract,
     )
