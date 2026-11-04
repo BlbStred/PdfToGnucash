@@ -50,47 +50,6 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
         print(completion.choices)
     return completion.choices[0].message.parsed.transactions
 
-def post_to_gnucash_sqlite(db_path: str, transactions: list[Transaction], credit_card_account_guid: str, expense_account_guid: str):
-    """
-    Inserts transactions into a local GnuCash SQLite database.
-    Note: GnuCash uses GUIDs for accounts and splits.
-    """
-    conn = sqlite3.connect(db_path)
-    cursor = conn.cursor()
-
-    for tx in transactions:
-        # Generate unique hex GUIDs for transaction and splits (32 chars)
-        tx_guid = os.urandom(16).hex()
-        split1_guid = os.urandom(16).hex()
-        split2_guid = os.urandom(16).hex()
-        
-        # Format date for GnuCash (YYYY-MM-DD HH:MM:SS)
-        tx_date = f"{tx.date} 00:00:00"
-
-        # 1. Insert Transaction header
-        cursor.execute("""
-            INSERT INTO transactions (guid, currency_guid, num, post_date, enter_date, description)
-            VALUES (?, 'd128d9c24b94870f7d8c0c97793540d9', ?, ?, datetime('now'), ?)
-        """, (tx_guid, tx.memo, tx_date, tx.payee))
-
-        # 2. Insert Split 1: Credit Card Account (Credit the total amount, increasing liability)
-        # GnuCash stores values in cents (integer representation) as num/denom
-        amount_cents = int(tx.amount * 100)
-        cursor.execute("""
-            INSERT INTO splits (guid, tx_guid, account_guid, memo, action, recon_flag, recon_date, value_num, value_denom, quantity_num, quantity_denom)
-            VALUES (?, ?, ?, ?, '', 'n', NULL, ?, 100, ?, 100)
-        """, (split1_guid, tx_guid, credit_card_account_guid, tx.memo, -amount_cents, -amount_cents))
-
-        # 3. Insert Split 2: Expense Account (Debit the total amount)
-        cursor.execute("""
-            INSERT INTO splits (guid, tx_guid, account_guid, memo, action, recon_flag, recon_date, value_num, value_denom, quantity_num, quantity_denom)
-            VALUES (?, ?, ?, ?, '', 'n', NULL, ?, 100, ?, 100)
-        """, (split2_guid, tx_guid, expense_account_guid, tx.memo, amount_cents, amount_cents))
-
-    conn.commit()
-    conn.close()
-    print(f"Successfully posted {len(transactions)} transactions to GnuCash.")
-
 
 def generate_qif_file(transactions: list[Transaction], output_path: str, nField):
     """Generates a standard QIF file for native GnuCash import."""
