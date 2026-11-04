@@ -63,7 +63,7 @@ def generate_qif_file(transactions: list[Transaction], output_path: str, nField)
             f.write(f"T-{tx.amount:.2f}\n") # Negative for credit card charges
             f.write(f"P{tx.payee}\n")
             f.write("^\n")
-    print(f"QIF file generated at {output_path}. Import via File -> Import -> Import QIF in GnuCash.")
+    
 
 # Example execution workflow:
 # txs = parse_statement_pdf("statement.pdf")
@@ -81,14 +81,6 @@ load_dotenv()
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 txt = parse_statement_pdf(pdfFile)
-print(txt)
 generate_qif_file(txt, qifFile, nField)
 
 
-
-"""
-[ParsedChoice[TypeVar](finish_reason='stop',
-                       index=0,
-                       logprobs=None,
-                       message=ParsedChatCompletionMessage[TypeVar](content='{"transactions":[{"date":"2026-09-23","payee":"Paypal WSJ","amount":47.01,"memo":"PAYPAL *WSJ 402-935-7733 NY"},{"date":"2026-09-26","payee":"Priceline Sonesta Simply","amount":672.86,"memo":"PRICELN*SONESTA SIMPLY 800-774-2354 CT"},{"date":"2026-10-21","payee":"Paypal WSJ","amount":47.01,"memo":"PAYPAL *WSJ 402-935-7733 NY"}]}', refusal=None, role='assistant', annotations=[], audio=None, function_call=None, tool_calls=None, parsed=StatementExtract(transactions=[Transaction(date='2026-09-23', payee='Paypal WSJ', amount=47.01, memo='PAYPAL *WSJ 402-935-7733 NY'), Transaction(date='2026-09-26', payee='Priceline Sonesta Simply', amount=672.86, memo='PRICELN*SONESTA SIMPLY 800-774-2354 CT'), Transaction(date='2026-10-21', payee='Paypal WSJ', amount=47.01, memo='PAYPAL *WSJ 402-935-7733 NY')])))]
-"""
