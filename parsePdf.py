@@ -88,12 +88,13 @@ def post_to_gnucash_sqlite(db_path: str, transactions: list[Transaction], credit
     print(f"Successfully posted {len(transactions)} transactions to GnuCash.")
 
 
-def generate_qif_file(transactions: list[Transaction], output_path: str):
+def generate_qif_file(transactions: list[Transaction], output_path: str, nField):
     """Generates a standard QIF file for native GnuCash import."""
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("!Type:CCard\n")
         for tx in transactions:
             f.write(f"D{tx.date}\n")
+            f.write(f"N{nField}\n")            
             f.write(f"T-{tx.amount:.2f}\n") # Negative for credit card charges
             f.write(f"P{tx.payee}\n")
             f.write(f"M{tx.memo}\n")
@@ -107,6 +108,7 @@ def generate_qif_file(transactions: list[Transaction], output_path: str):
 
 pdfFile = my.getArg(1, "")
 qifFile = my.getArg(2, "transactions.qif")
+nField  = my.getArg(3, "")
 
 # Load environment variables from .env
 load_dotenv()
@@ -116,7 +118,7 @@ client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 txt = parse_statement_pdf(pdfFile)
 print(txt)
-generate_qif_file(txt, qifFile)
+generate_qif_file(txt, qifFile, nField)
 
 
 
