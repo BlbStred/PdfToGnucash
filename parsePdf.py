@@ -86,16 +86,30 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
     return completion.choices[0].message.parsed.transactions
 
 
-def generate_qif_file(transactions: list[Transaction], output_path: str, nField, categoryField):
+def generate_qif_file(transactions:    list[Transaction],
+                      output_path:     str,
+                      registerAccount: str,
+                      nField:          str,
+                      categoryField:   str
+                      ):
     """Generates a standard QIF file for native GnuCash import."""
     with open(output_path, "w", encoding="utf-8") as f:
-        f.write("!Type:CCard\n")
+        f.write("!Account\n")
+        if registerAccount == "Chase":
+            f.write("NAssets:Current Assets:Chase\n")
+        else:
+            f.write("NAssets:Current Assets:Capitol One:Capitol One Checking\n")
+        f.write("TBank\n")     
+        f.write("^\n")
+        
+        f.write("!Type:Bank\n")
+        
         for tx in transactions:
             f.write(f"D{tx.date}\n")
             f.write(f"N{nField}\n")
             f.write(f"L{categoryField}\n")                        
             f.write(f"T{tx.amount:.2f}\n") 
-            f.write(f"P{tx.payee}\n")
+            f.write(f"P{tx.payee}\n") 
             f.write("^\n")
     
 # MAIN
@@ -103,6 +117,7 @@ def generate_qif_file(transactions: list[Transaction], output_path: str, nField,
 pdfFile = my.getArg(1, "")                     # input
 nField  = my.getArg(2, "")                     # e.g., FR
 qifFile = my.getArg(3, "transactions.qif")     # output
+regAcct = my.getArg(4, "Chase")                # register account
 
 match(nField):
     case "FR":    categoryField = "[Expenses:Mindy:Fast Food]"  # most common
@@ -116,6 +131,6 @@ load_dotenv()
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 txt = parse_statement_pdf(pdfFile)
-generate_qif_file(txt, qifFile, nField, categoryField)
+generate_qif_file(txt, qifFile, regAcct, nField, categoryField)
 
 
