@@ -7,6 +7,27 @@ from datetime import datetime
 from dotenv import load_dotenv
 import my
 
+
+"""
+In GnuCash:
+  File > Import > Import QIF
+
+  Import QIF files: Next
+  Select QIF file to load:  Select transactions.qif
+                            double click
+                            Next
+  Load QIF files:           Start
+  Set the default QIF account Name:  Next
+  QIF files you have loaded:         Next
+  Match QIF accounts with GnuCash accounts: double click on the file transactions and change to Assets:CurrentAssets:Checking Account
+                                            Next
+  Choose the QIF file curency:              Next
+  QIF Import                                Start Import
+  Update your GnuCash accounts              Apply
+  
+"""
+
+
 # OpenAI allows specifying format of its result using pydantic.
 # The classes Transaction and TransactionList are such specification.
 # The specification is passed to OpenAI using the parameter response_format,
