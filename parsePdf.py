@@ -67,8 +67,9 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
                 Extract all credit card transactions from the provided credit card statement.
                 If there are two dates, chose the earlier one.
                 Standardize dates to YYYY-MM-DD.
-                Simplify merchant names, but otherwise do not change them.
+                Do not change merchant names.
                 Report expenses as negative numbers and refunds as positive numbers.
+                Do not report payments.
                 """
             },
             {"role": "user",
