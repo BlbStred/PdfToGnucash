@@ -25,22 +25,19 @@ Invocation:
 In GnuCash:
   File > Import > Import QIF
 
-  Import QIF files: Next
-  Select QIF file to load:  Select > transactions.qif
-                            double click
-                            Next
-  Load QIF files:           Start
-  Set the default QIF account Name:  Next
-  QIF files you have loaded:         Next
-  Accounts and stock holdings:       Next
+  Import QIF files:                         Next
+  Select QIF file to load:                  Select > transactions.qif, double click, Next
+  Load QIF files:                           Start
+  Set the default QIF account Name:         Next
+  QIF files you have loaded:                Next
+  Accounts and stock holdings:              Next
   Match QIF accounts with GnuCash accounts: hopefully just Next
   Choose the QIF file curency:              Next
-  QIF Import                                Start Import
-  
+  QIF Import:                               Start Import
   Match existing transactions:              Hopefully just Next
   Select possible duplicates:               Next (there should be no valid duplicates)
-  Update your GnuCash accounts              Apply
-  Qif import summary                        Close
+  Update your GnuCash accounts:             Apply
+  Qif import summary:                       Close
 """
 
 
@@ -62,13 +59,13 @@ class TransactionList(BaseModel):
 # OpenAI translates the pdf statement into transactions
 
 def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
-    # Convert PDF to a string
+    # 1. Convert PDF to a string
     text = ""
     with pdfplumber.open(pdf_path) as pdf:
         for page in pdf.pages:
             text += page.extract_text() or ""
     
-    # The meat
+    # 2. The meat
     completion = client.beta.chat.completions.parse(
         model="gpt-6-luna",
         reasoning_effort="none",
@@ -94,12 +91,14 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
         response_format=TransactionList,
     )
 
-    # I think completion.choices should be a list of length 1.
+    # 3. Sanity check: I think completion.choices should be a list of length 1.
     # Print something if that is not true
     if len(completion.choices) != 1:
         print(completion.choices)
-        
+
+    # 4. Extract the result
     return completion.choices[0].message.parsed.transactions
+
 
 
 def categoryField(nField, payee):
@@ -164,12 +163,14 @@ def categoryField(nField, payee):
             
 
 
-def generate_qif_file(transactions:    list[Transaction],
-                      output_path:     str,
-                      registerAccount: str,
-                      nField:          str):
+def generate_qif_file(transactions:    list[Transaction],   # from OpenAI
+                      output_path:     str,                 # qif file name
+                      registerAccount: str,                 # "Chase" or anything else for CapitolOne checking
+                      nField:          str):                # FR or FID-D or FID-Y
     """Generates a standard QIF file for native GnuCash import."""
     with open(output_path, "w", encoding="utf-8") as f:
+
+        # Register account header
         f.write("!Account\n")
         if registerAccount == "Chase":
             f.write("NAssets:Current Assets:Chase\n")
@@ -179,7 +180,8 @@ def generate_qif_file(transactions:    list[Transaction],
         f.write("^\n")
         
         f.write("!Type:Bank\n")
-        
+
+        # One block per trandsaction
         for tx in transactions:
             category = categoryField(nField, tx.payee)
             
@@ -191,19 +193,14 @@ def generate_qif_file(transactions:    list[Transaction],
             f.write("^\n")
     
 # MAIN
-"""
-match(nField):
-    case "FR":    categoryField = "[Expenses:Mindy:Fast Food]"  # most common
-    case "FID-D": categoryField = "[Expenses:Groceries]"        # most common
-    case "FID-Y": categoryField = "[Expenses:Groceries]"        # most common        
-"""
+
 # Load environment variables from .env
 load_dotenv()
 
-# Initialize OpenAI client
+# Initialize and run OpenAI client
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
+transactions = parse_statement_pdf(pdfFile)
 
-txt = parse_statement_pdf(pdfFile)
-generate_qif_file(txt, qifFile, regAcct, nField)
+generate_qif_file(transactions, qifFile, regAcct, nField)
 
 
