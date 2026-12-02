@@ -8,23 +8,39 @@ from dotenv import load_dotenv
 import my
 
 
+
+nField  = my.getArg(1, "FR")
+regAcct = my.getArg(2, "Chase")                # register account, if not "Chase" then "CapitolOne checking"
+pdfFile = my.getArg(3, "statement.pdf")        # input
+qifFile = my.getArg(4, "transactions.qif")     # output
+
 """
+Invocation:
+  python parsePdf.py
+  python parsePdf.py FR    CapitolOne
+  python parsePdf.py FID-D
+  python parsePdf.py FID-Y CapitolOne in.pdf out.qif  
+
+
 In GnuCash:
   File > Import > Import QIF
 
   Import QIF files: Next
-  Select QIF file to load:  Select transactions.qif
+  Select QIF file to load:  Select > transactions.qif
                             double click
                             Next
   Load QIF files:           Start
   Set the default QIF account Name:  Next
   QIF files you have loaded:         Next
-  Match QIF accounts with GnuCash accounts: double click on the file transactions and change to Assets:CurrentAssets:Checking Account
-                                            Next
+  Accounts and stock holdings:       Next
+  Match QIF accounts with GnuCash accounts: hopefully just Next
   Choose the QIF file curency:              Next
   QIF Import                                Start Import
-  Update your GnuCash accounts              Apply
   
+  Match existing transactions:              Hopefully just Next
+  Select possible duplicates:               Next (there should be no valid duplicates)
+  Update your GnuCash accounts              Apply
+  Qif import summary                        Close
 """
 
 
@@ -93,13 +109,18 @@ def categoryField(nField, payee):
         if   "HEALTH"           in payee: category = "Medical"                                
         elif "TARGET"           in payee: category = "Household"
         elif "ACME"             in payee: category = "Household"
+        elif "CALECO KIOSK"     in payee: category = "Household"        
         elif "BLOOMINGDALES"    in payee: category = "Clothes"
         elif "SEPTA"            in payee: category = "Transportation"
         elif "HOTEL"            in payee: category = "Entertainment"
+        elif "RENT-A-CAR"       in payee: category = "Entertainment"
+        elif "ERACTOLL"         in payee: category = "Entertainment"                
         elif "BARNES & NOBLE"   in payee: category = "Education"        
         elif "TRADER JOE"       in payee: category = "Grocery"
         elif "GIANT FOOD"       in payee: category = "Grocery"        
-        elif "PRET A "          in payee: category = "Fast Food"
+        elif "COFFEE"           in payee: category = "Fast Food"
+        elif "SUSHI"            in payee: category = "Fast Food"        
+        elif "PRET A "          in payee: category = "Fast Food"        
         elif "CAFE"             in payee: category = "Fast Food"        
         elif "BUFFALO EXCHANGE" in payee: category = "Fast Food"        
         elif "MARI MARI"        in payee: category = "Fast Food"
@@ -155,11 +176,6 @@ def generate_qif_file(transactions:    list[Transaction],
             f.write("^\n")
     
 # MAIN
-
-pdfFile = my.getArg(1, "")                     # input
-nField  = my.getArg(2, "")                     # e.g., FR
-qifFile = my.getArg(3, "transactions.qif")     # output
-regAcct = my.getArg(4, "Chase")                # register account
 """
 match(nField):
     case "FR":    categoryField = "[Expenses:Mindy:Fast Food]"  # most common
