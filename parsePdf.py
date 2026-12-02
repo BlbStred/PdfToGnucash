@@ -86,12 +86,52 @@ def parse_statement_pdf(pdf_path: str) -> list[Transaction]:
     return completion.choices[0].message.parsed.transactions
 
 
+def categoryField(nField, payee):
+    payee = payee.upper()
+    
+    if nField == "FR":
+        if   "HEALTH"           in payee: category = "Medical"                                
+        elif "TARGET"           in payee: category = "Household"
+        elif "ACME"             in payee: category = "Household"
+        elif "BLOOMINGDALES"    in payee: category = "Clothes"
+        elif "SEPTA"            in payee: category = "Transportation"
+        elif "HOTEL"            in payee: category = "Entertainment"
+        elif "BARNES & NOBLE"   in payee: category = "Education"        
+        elif "TRADER JOE"       in payee: category = "Grocery"
+        elif "GIANT FOOD"       in payee: category = "Grocery"        
+        elif "PRET A "          in payee: category = "Fast Food"
+        elif "CAFE"             in payee: category = "Fast Food"        
+        elif "BUFFALO EXCHANGE" in payee: category = "Fast Food"        
+        elif "MARI MARI"        in payee: category = "Fast Food"
+        elif "SWEETGREEN"       in payee: category = "Fast Food"
+        elif "DELI"             in payee: category = "Fast Food"
+        elif "GRIL"             in payee: category = "Fast Food"
+        elif "BAGUETTE"         in payee: category = "Fast Food"
+        elif "BAKERY"           in payee: category = "Fast Food"
+        elif "WAWA"             in payee: category = "Fast Food"
+        elif "PHO STREET"       in payee: category = "Fast Food"
+        elif "PIZZA"            in payee: category = "Fast Food"
+        elif "KIOSK"            in payee: category = "Fast Food"
+        elif "MASTER WOK"       in payee: category = "Fast Food"
+        elif "KITCHEN"          in payee: category = "Fast Food"
+        elif "HOAGIES"          in payee: category = "Fast Food"
+        elif "FRANKS"           in payee: category = "Fast Food"
+        elif "NAYA"             in payee: category = "Fast Food"
+        elif "7-ELEVEN"         in payee: category = "Fast Food"
+        else: return None
+
+        category = "Mindy:" + category
+
+    return "[Expenses:" + category + "]"
+
+
+            
+
+
 def generate_qif_file(transactions:    list[Transaction],
                       output_path:     str,
                       registerAccount: str,
-                      nField:          str,
-                      categoryField:   str
-                      ):
+                      nField:          str):
     """Generates a standard QIF file for native GnuCash import."""
     with open(output_path, "w", encoding="utf-8") as f:
         f.write("!Account\n")
@@ -105,11 +145,13 @@ def generate_qif_file(transactions:    list[Transaction],
         f.write("!Type:Bank\n")
         
         for tx in transactions:
+            category = categoryField(nField, tx.payee)
+            
             f.write(f"D{tx.date}\n")
             f.write(f"N{nField}\n")
-            f.write(f"L{categoryField}\n")                        
             f.write(f"T{tx.amount:.2f}\n") 
-            f.write(f"P{tx.payee}\n") 
+            f.write(f"P{tx.payee}\n")
+            if category: f.write(f"L{category}\n") 
             f.write("^\n")
     
 # MAIN
@@ -118,12 +160,12 @@ pdfFile = my.getArg(1, "")                     # input
 nField  = my.getArg(2, "")                     # e.g., FR
 qifFile = my.getArg(3, "transactions.qif")     # output
 regAcct = my.getArg(4, "Chase")                # register account
-
+"""
 match(nField):
     case "FR":    categoryField = "[Expenses:Mindy:Fast Food]"  # most common
     case "FID-D": categoryField = "[Expenses:Groceries]"        # most common
     case "FID-Y": categoryField = "[Expenses:Groceries]"        # most common        
-
+"""
 # Load environment variables from .env
 load_dotenv()
 
@@ -131,6 +173,6 @@ load_dotenv()
 client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY"))
 
 txt = parse_statement_pdf(pdfFile)
-generate_qif_file(txt, qifFile, regAcct, nField, categoryField)
+generate_qif_file(txt, qifFile, regAcct, nField)
 
 
