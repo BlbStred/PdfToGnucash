@@ -143,6 +143,21 @@ def categoryField(nField, payee):
 
         category = "Mindy:" + category
 
+    else:   # Not FR
+        if   "FOODLAND"         in payee: category = "Groceries"
+        elif "SAFEWAY"          in payee: category = "Groceries"
+        elif "TARGET"           in payee: category = "Groceries"
+        elif "WHOLE FOODS"      in payee: category = "Groceries"
+        elif "TOKYO CENTRAL"    in payee: category = "Groceries"
+        elif "FARMS"            in payee: category = "Groceries"       
+        elif "HOUSEMART"        in payee: category = "Hobbies"                    
+        elif "SUSHI"            in payee: category = "Dining:Fast Food"
+        elif "CAFE"             in payee: category = "Dining:Fast Food"
+        elif "COFFEE"           in payee: category = "Dining:Fast Food"                
+        elif "RAMEN"            in payee: category = "Dining:Restaurant"             
+        else: return None
+        
+
     return "[Expenses:" + category + "]"
 
 
